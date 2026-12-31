@@ -42,13 +42,13 @@
     }
 
     function mapWifiName(ssid) {
-      if (!ssid) return "Wlan";
+      if (!ssid) return "wlan";
       const cleaned = ssid.replace(/^fh_/i, "").replace(/_5g$/i, "");
       const converted = [...cleaned].map((ch) => {
         const k = ch.toLowerCase();
         return Object.prototype.hasOwnProperty.call(WIFI_MAP, k) ? WIFI_MAP[k] : ch;
       }).join("");
-      return "Wlan" + converted;
+      return "wlan" + converted;
     }
 
     function setStatus(msg) {
