@@ -9,6 +9,7 @@
 
     <application
         android:label="Knee Hook"
+        android:icon="@drawable/ic_launcher"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <activity
             android:name=".MainActivity"
