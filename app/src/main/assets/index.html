@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Knee Hook</title>
+  <style>
+    body { font-family: sans-serif; background: #0f1115; color: #eef1f6; margin: 16px; }
+    button { padding: 10px 16px; border: 0; border-radius: 8px; background: #3b82f6; color: #fff; font-weight: 600; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 12px; margin-top: 10px; background: #181c24; border-radius: 10px; gap: 12px; }
+    .ssid { font-size: 13px; color: #9aa4b2; }
+    .mapped { font-size: 16px; font-weight: 700; margin-top: 2px; }
+    .copy { background: #262c38; padding: 8px 12px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <button type="button" onclick="scanWifi()">Scan Wi-Fi</button>
+  <div id="list"></div>
+
+  <script>
+    const WIFI_MAP = {
+      "c": "3", "b": "4", "e": "1", "d": "2",
+      "a": "5", "0": "f", "6": "9", "8": "7"
+    };
+
+    function mapWifiName(ssid) {
+      if (!ssid) return "Wlan";
+      const cleaned = ssid.replace(/^fh_/i, "").replace(/_5g$/i, "");
+      const converted = [...cleaned].map((ch) => {
+        const k = ch.toLowerCase();
+        return Object.prototype.hasOwnProperty.call(WIFI_MAP, k) ? WIFI_MAP[k] : ch;
+      }).join("");
+      return "Wlan" + converted;
+    }
+
+    function scanWifi() {
+      if (window.AndroidWifi && window.AndroidWifi.scan) {
+        window.AndroidWifi.scan();
+      }
+    }
+
+    window.onWifiResults = function(jsonStr) {
+      const items = JSON.parse(jsonStr || "[]");
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+      items.forEach((item) => {
+        const mapped = mapWifiName(item.ssid);
+        const row = document.createElement("div");
+        row.className = "row";
+        row.innerHTML = `
+          <div>
+            <div class="ssid">${item.ssid} (${item.level} dBm)</div>
+            <div class="mapped">${mapped}</div>
+          </div>
+          <button class="copy" type="button">Copy</button>
+        `;
+        row.querySelector("button").onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(mapped);
+          } catch (_) {
+            const ta = document.createElement("textarea");
+            ta.value = mapped;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+          }
+        };
+        list.appendChild(row);
+      });
+    };
+  </script>
+</body>
+</html>
