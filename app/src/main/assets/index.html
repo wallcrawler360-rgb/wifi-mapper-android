@@ -6,7 +6,10 @@
   <title>Knee Hook</title>
   <style>
     body { font-family: sans-serif; background: #0f1115; color: #eef1f6; margin: 16px; }
+    .bar { display: flex; gap: 8px; }
+    input { flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid #2b3240; background: #181c24; color: #eef1f6; }
     button { padding: 10px 16px; border: 0; border-radius: 8px; background: #3b82f6; color: #fff; font-weight: 600; }
+    #status { margin-top: 10px; font-size: 13px; color: #9aa4b2; }
     .row { display: flex; justify-content: space-between; align-items: center; padding: 12px; margin-top: 10px; background: #181c24; border-radius: 10px; gap: 12px; }
     .ssid { font-size: 13px; color: #9aa4b2; }
     .mapped { font-size: 16px; font-weight: 700; margin-top: 2px; }
@@ -14,7 +17,12 @@
   </style>
 </head>
 <body>
-  <button type="button" onclick="scanWifi()">Scan Wi-Fi</button>
+  <div class="bar">
+    <button type="button" onclick="scanWifi()">Scan Wi-Fi</button>
+    <input id="manualSsid" type="text" placeholder="Or paste SSID here..." />
+    <button type="button" class="copy" onclick="addManual()">Convert</button>
+  </div>
+  <div id="status">Ready.</div>
   <div id="list"></div>
 
   <script>
@@ -33,14 +41,11 @@
       return "Wlan" + converted;
     }
 
-    function scanWifi() {
-      if (window.AndroidWifi && window.AndroidWifi.scan) {
-        window.AndroidWifi.scan();
-      }
+    function setStatus(msg) {
+      document.getElementById("status").textContent = msg;
     }
 
-    window.onWifiResults = function(jsonStr) {
-      const items = JSON.parse(jsonStr || "[]");
+    function renderRows(items) {
       const list = document.getElementById("list");
       list.innerHTML = "";
       items.forEach((item) => {
@@ -49,12 +54,13 @@
         row.className = "row";
         row.innerHTML = `
           <div>
-            <div class="ssid">${item.ssid} (${item.level} dBm)</div>
+            <div class="ssid">${item.ssid}${item.level !== undefined ? ` (${item.level} dBm)` : ""}</div>
             <div class="mapped">${mapped}</div>
           </div>
           <button class="copy" type="button">Copy</button>
         `;
-        row.querySelector("button").onclick = async () => {
+        const btn = row.querySelector("button");
+        btn.onclick = async () => {
           try {
             await navigator.clipboard.writeText(mapped);
           } catch (_) {
@@ -65,9 +71,41 @@
             document.execCommand("copy");
             ta.remove();
           }
+          btn.textContent = "Copied";
+          setTimeout(() => (btn.textContent = "Copy"), 1200);
         };
         list.appendChild(row);
       });
+    }
+
+    let currentItems = [];
+
+    function scanWifi() {
+      if (window.AndroidWifi && window.AndroidWifi.scan) {
+        setStatus("Scanning...");
+        window.AndroidWifi.scan();
+      } else {
+        setStatus("Bridge missing (AndroidWifi not attached).");
+      }
+    }
+
+    function addManual() {
+      const input = document.getElementById("manualSsid");
+      const val = (input.value || "").trim();
+      if (!val) return;
+      currentItems.unshift({ ssid: val });
+      renderRows(currentItems);
+      setStatus("Converted manual SSID.");
+    }
+
+    window.onWifiResults = function(jsonStr, statusMsg) {
+      try {
+        currentItems = JSON.parse(jsonStr || "[]");
+      } catch (_) {
+        currentItems = [];
+      }
+      renderRows(currentItems);
+      if (statusMsg) setStatus(statusMsg);
     };
   </script>
 </body>
