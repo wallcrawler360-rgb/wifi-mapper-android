@@ -37,6 +37,10 @@
       "8": "7", "7": "8"
     };
 
+    function isFhSsid(ssid) {
+      return /^fh_/i.test((ssid || "").trim());
+    }
+
     function mapWifiName(ssid) {
       if (!ssid) return "Wlan";
       const cleaned = ssid.replace(/^fh_/i, "").replace(/_5g$/i, "");
@@ -54,7 +58,9 @@
     function renderRows(items) {
       const list = document.getElementById("list");
       list.innerHTML = "";
-      items.forEach((item) => {
+      const filtered = items.filter((item) => item && (item.manual || isFhSsid(item.ssid)));
+
+      filtered.forEach((item) => {
         const mapped = mapWifiName(item.ssid);
         const row = document.createElement("div");
         row.className = "row";
@@ -82,6 +88,8 @@
         };
         list.appendChild(row);
       });
+
+      return filtered.length;
     }
 
     let currentItems = [];
@@ -99,7 +107,7 @@
       const input = document.getElementById("manualSsid");
       const val = (input.value || "").trim();
       if (!val) return;
-      currentItems.unshift({ ssid: val });
+      currentItems.unshift({ ssid: val, manual: true });
       renderRows(currentItems);
       setStatus("Converted manual SSID.");
     }
@@ -110,8 +118,8 @@
       } catch (_) {
         currentItems = [];
       }
-      renderRows(currentItems);
-      if (statusMsg) setStatus(statusMsg);
+      const count = renderRows(currentItems);
+      setStatus(statusMsg ? `${statusMsg} (${count} fh_)` : `Found ${count} fh_ SSIDs.`);
     };
   </script>
 </body>
